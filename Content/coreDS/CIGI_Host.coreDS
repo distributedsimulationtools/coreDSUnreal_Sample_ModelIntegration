@@ -1,0 +1,126 @@
+{
+   "$schema": "https://ds.tools/schemas/coreDS/config-4.schema.json",
+   "formatVersion": 4,
+   "name": "CIGI 4 Host",
+   "description": "Drives the CIGI IGs of the multicast group 239.255.0.1: the host sends the actors of the Automatic Mode to every IG that runs, in another sample or on another computer. Run one host at a time.",
+   "connection": {
+      "protocol": "CIGI",
+      "connector": {
+         "library": "DLC_CIGI-V4",
+         "standard": "CIGI V4"
+      },
+      "model": {
+         "fom": [
+            "CIGI_V4_SISO-STD-013-2014.xml"
+         ]
+      },
+      "cigi": {
+         "version": 4,
+         "role": "Host",
+         "peerAddress": "239.255.0.1",
+         "localAddress": "",
+         "hostPort": 8005,
+         "igPort": 8004,
+         "frameRate": 60,
+         "synchronous": false,
+         "extrapolation": true
+      },
+      "callbacks": {
+         "delivery": "HLA_EVOKED",
+         "log": false,
+         "maximumTime": 0.1,
+         "minimumTime": 0.0,
+         "reportingLevel": 1
+      }
+   },
+   "mappings": [
+      {
+         "id": "AutomaticMode-to-CIGIobject.Entity",
+         "description": "Every actor the Automatic Mode publishes, with its entity type.",
+         "direction": "out",
+         "kind": "object",
+         "remote": "CIGIobject.Entity",
+         "local": "AutomaticMode",
+         "fields": [
+            {
+               "remote": "EntityControl.EntityState",
+               "value": 1
+            },
+            {
+               "remote": "EntityControl.ExtendedEntityType",
+               "value": 1
+            },
+            {
+               "remote": "EntityControl.Alpha",
+               "value": 255
+            },
+            {
+               "remote": "EntityControl.EntityKind",
+               "local": "EntityType_kind"
+            },
+            {
+               "remote": "EntityControl.EntityDomain",
+               "local": "EntityType_domain"
+            },
+            {
+               "remote": "EntityControl.EntityCountryShortEntityType",
+               "local": "EntityType_country"
+            },
+            {
+               "remote": "EntityControl.EntityCategory",
+               "local": "EntityType_category"
+            },
+            {
+               "remote": "EntityControl.EntitySubcategory",
+               "local": "EntityType_subcategory"
+            },
+            {
+               "remote": "EntityControl.EntitySpecific",
+               "local": "EntityType_specific"
+            },
+            {
+               "remote": "EntityControl.EntityExtra",
+               "local": "EntityType_extra"
+            },
+            {
+               "remote": "EntityPosition",
+               "hooks": {
+                  "onUpdate": "convertUnrealPoseToCIGI.lua"
+               }
+            },
+            {
+               "remote": "EntityPosition.AttachState",
+               "value": 0
+            },
+            {
+               "remote": "EntityPosition.GroundOceanClamp",
+               "value": 0
+            },
+            {
+               "remote": "EntityPosition.LatitudeXOffset",
+               "local": "Location.X"
+            },
+            {
+               "remote": "EntityPosition.LongitudeYOffset",
+               "local": "Location.Y"
+            },
+            {
+               "remote": "EntityPosition.AltitudeZOffset",
+               "local": "Location.Z"
+            },
+            {
+               "remote": "EntityPosition.Yaw",
+               "local": "Orientation.phi"
+            },
+            {
+               "remote": "EntityPosition.Pitch",
+               "local": "Orientation.theta"
+            },
+            {
+               "remote": "EntityPosition.Roll",
+               "local": "Orientation.psi"
+            }
+         ]
+      }
+   ]
+}
