@@ -35,6 +35,9 @@ Contents
 ``Content/coreDS/DIS_Player1.coreDS``, ``Content/coreDS/DIS_Player2.coreDS``
    DIS configurations publishing and receiving the tanks (see `DIS configuration`_).
 
+``Content/coreDS/CIGI_Host.coreDS``, ``Content/coreDS/CIGI_IG.coreDS``
+   CIGI 4 configurations: the host sends the tanks to the image generators (see `CIGI configuration`_).
+
 ``Scripts/CreateSampleAssets.py``
    Re-creates the Blueprint and the map from the C++ model (see `Regenerating the assets`_).
 
@@ -114,7 +117,7 @@ Every tank published by coreDS Unreal is the local object ``AutomaticMode``, wha
 - EntityID is generated for each tank, from the configured site and application numbers.
 - Marking is the actor name (``ActorName``).
 - Appearance and VariableParameters come from ``coreDS_Appearance`` and ``coreDS_Parts`` (``Appearance``, ``ArticulatedParts``, ``NumberOfParts``).
-- Location and Orientation are converted from the flat Unreal world to geocentric coordinates by ``convertUnrealPositionToDIS.lua`` and ``convertOrientationFromUnrealToDIS.lua``, around the reference of ``ReferenceLatLongAlt.lua``.
+- Location and Orientation are converted from the flat Unreal world to geocentric coordinates by ``convertUnrealPositionToDIS.lua`` and ``convertOrientationFromUnrealToDIS.lua``, around the reference position of the Scene settings, which coreDS Unreal writes to ``Content/coreDS/Script_Priv/ReferenceLatLongAlt.lua`` for the scripts.
 - Dead reckoning is static (algorithm 1), with no velocity: the ``DR_*`` variables are in Unreal units and are not converted.
 
 Incoming Entity State PDUs are mapped to ``AutomaticMode``. The EntityType becomes the ``ObjectClassSelector`` (``UseEntityTypeAsUniqueIdentifier.lua``), which selects the class to spawn: the first Automatic Mode mapping matching it is used, so 1.1.225.1.1.1.x spawns the Blueprint and 1.1.225.1.1.3.x spawns the C++ class. Location and orientation are converted back by ``convertPositionFromDISToUnreal.lua``, and Appearance and VariableParameters drive the tank's appearance and parts.
@@ -146,6 +149,19 @@ To test the events, send a Fire or Detonation PDU from another simulation. The t
 You can also test one direction at a time with any DIS tool sending or receiving entity types ``1.1.225.1.1.3.0`` and ``1.1.225.1.1.1.0``.
 
 The HLA configurations (``HLA_Player1.coreDS``, ``HLA_Player2.coreDS``) come from the Automatic Mode sample and do not publish the tanks yet.
+
+CIGI configuration
+------------------
+
+All the coreDS Unreal samples can also run together over CIGI 4 (Common Image Generator Interface, SISO-STD-013-2014), the protocol between a host, which runs the simulation, and the image generators (IGs), which draw it. One host drives every IG: it sends to the multicast group ``239.255.0.1`` on the IG port, 8004, and the IGs answer on the host port, 8005. Each sample can be the host (``CIGI_Host.coreDS``) or an IG (``CIGI_IG.coreDS``); the Cesium sample is an IG only. Run one host at a time, and as many IGs as you want, on the same computer or on other computers of the network: the host does not wait for the IGs (asynchronous, 60 frames per second), so several IGs can share a computer. The host sends nothing until an IG is in Operate mode. If your network does not carry multicast, set the peer address of the connection to the address of the IG, or to ``127.0.0.1`` on a single computer.
+
+CIGI places the entities in latitude and longitude in degrees and altitude in metres, and orients them with a yaw, a pitch and a roll in degrees from north, east and down. It sends the entity type only in the Entity Control packet, and coreDS receives each packet of an entity as an update of its own. ``__CIGIEntityType.lua`` keeps the type of each entity from its Entity Control, so the Entity Position packets that follow get it too; ``UseCIGIEntityTypeAsUniqueIdentifier.lua`` makes it the ObjectClassSelector, as ``UseEntityTypeAsUniqueIdentifier.lua`` does for DIS. An update without a position, and an entity whose Entity Control has not been received yet, are ignored.
+
+``CIGI_Host.coreDS`` sends every tank, as the local object ``AutomaticMode``, with the entity type of its class (``EntityType_*`` variables), so a received tank is spawned with the same class as the tank that sent it. ``convertUnrealPoseToCIGI.lua``, the "On Data Updated" script of the Entity Position, converts the Unreal location and rotation around the reference position of the Scene settings. Only the type, the position and the orientation are sent: the articulated parts and the appearance are not.
+
+``CIGI_IG.coreDS`` maps every received entity to ``AutomaticMode``. Its "On Update" scripts are ``UseCIGIEntityTypeAsUniqueIdentifier.lua`` and ``convertPoseFromCIGIToUnreal.lua``, which converts the position back to the Unreal world. Scripts are located in ``Content/coreDS/Script``.
+
+To test it, run one instance of the sample with ``CIGI_Host`` and one or more with ``CIGI_IG``. The Automatic Mode, First Person Shooter and Cesium samples can be the IGs too, and show the tanks with the actor their Automatic Mode mappings give to entity types ``1.1.225.1.1.3.0`` and ``1.1.225.1.1.1.0``, if any.
 
 Regenerating the assets
 -----------------------
